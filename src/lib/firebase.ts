@@ -4,6 +4,9 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   updatePassword,
   EmailAuthProvider,
   reauthenticateWithCredential,
@@ -87,6 +90,17 @@ export async function testFirestoreConnection(): Promise<void> {
 export const signInWithGoogle = () => signInWithPopup(auth, googleAuthProvider);
 export const signInWithEmailPass = (email: string, pass: string) =>
   signInWithEmailAndPassword(auth, email.trim(), pass);
+export const registerWithEmailPass = async (email: string, pass: string) => {
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), pass);
+  await sendEmailVerification(cred.user);
+  return cred;
+};
+export const resendVerificationEmail = async () => {
+  if (!auth.currentUser) throw new Error('Tidak ada sesi pengguna aktif.');
+  await sendEmailVerification(auth.currentUser);
+};
+export const resetPasswordByEmail = (email: string) =>
+  sendPasswordResetEmail(auth, email.trim());
 export const logOut = () => signOut(auth);
 
 export async function changeCurrentUserPassword(currentPassword: string, newPassword: string): Promise<void> {

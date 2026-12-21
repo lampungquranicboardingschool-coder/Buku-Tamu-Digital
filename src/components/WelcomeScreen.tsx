@@ -89,8 +89,8 @@ export function WelcomeScreen({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-[#063560] hover:bg-slate-50 hover:border-[#063560]/30 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ShieldCheck className="w-4 h-4 text-[#0B7B84]" />
-            <span className="hidden sm:inline">Login Admin</span>
-            <span className="sm:hidden">Admin</span>
+            <span className="hidden sm:inline">Login Admin / Petugas</span>
+            <span className="sm:hidden">Login</span>
           </button>
         </div>
       </header>
@@ -181,11 +181,9 @@ export function WelcomeScreen({
                       <p className="font-display font-bold text-white text-lg sm:text-xl leading-snug">
                         Lampung Qur&apos;anic Bilingual School
                       </p>
-                      {config.address && (
-                        <p className="text-xs sm:text-sm text-slate-200 mt-1">
-                          {config.address}
-                        </p>
-                      )}
+                      <p className="text-xs sm:text-sm text-slate-200 mt-1">
+                        Jl. H. Siliwangi, Agung Dalem, Banjar Margo, Tulang Bawang, Lampung
+                      </p>
                     </div>
                     <div className="hidden sm:flex bg-white p-2 rounded-xl shrink-0 shadow-sm">
                       <img
