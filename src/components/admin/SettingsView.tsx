@@ -13,7 +13,11 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { DEFAULT_LOGO_PATH, FIELD_LIMITS } from '../../lib/constants.ts';
-import { exportVisitorsBackupJSON, exportVisitorsToExcel } from '../../lib/export-utils.ts';
+import {
+  exportVisitorsBackupJSON,
+  exportVisitorsToExcel,
+  exportVisitorsToPDF,
+} from '../../lib/export-utils.ts';
 import { auth, changeCurrentUserPassword } from '../../lib/firebase.ts';
 import {
   createStaffInvite,
@@ -718,6 +722,23 @@ export function SettingsView({
             >
               <FileSpreadsheet className="w-4 h-4 text-[#0B7B84]" />
               Backup Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                exportVisitorsToPDF(
+                  visitors,
+                  draft,
+                  'BACKUP LENGKAP BUKU TAMU DIGITAL',
+                  `Diunduh pada: ${new Date().toISOString().slice(0, 10)}`,
+                  `backup-lqbs-guestbook-${new Date().toISOString().slice(0, 10)}`,
+                );
+                onNotify('Backup PDF berhasil diunduh.');
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-[#063560] text-sm font-semibold hover:bg-slate-50 cursor-pointer"
+            >
+              <Download className="w-4 h-4 text-[#C9931C]" />
+              Backup PDF
             </button>
           </div>
         </section>

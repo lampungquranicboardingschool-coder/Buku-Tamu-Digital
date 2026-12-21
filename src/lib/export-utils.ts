@@ -23,6 +23,7 @@ function visitorToRow(v: VisitorRecord, index: number) {
     'Jam Keluar': v.checkOutTimeText || '-',
     Durasi: formatDuration(v.durationMinutes),
     Status: v.status,
+    'Petugas Check-Out': v.checkedOutBy || '-',
     Keterangan: v.notes || '-',
   };
 }
@@ -33,7 +34,11 @@ export function exportVisitorsToExcel(
   sheetTitle = 'Buku Tamu',
 ): void {
   const rows = visitors.map((v, i) => visitorToRow(v, i));
-  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const worksheet = XLSX.utils.json_to_sheet(
+    rows.length > 0
+      ? rows
+      : [{ Info: 'Belum ada data kunjungan pada periode yang dipilih.' }],
+  );
   worksheet['!cols'] = [
     { wch: 5 },
     { wch: 20 },
@@ -52,10 +57,26 @@ export function exportVisitorsToExcel(
     { wch: 10 },
     { wch: 12 },
     { wch: 12 },
+    { wch: 22 },
     { wch: 28 },
   ];
+
+  const totalGuests = visitors.reduce((acc, v) => acc + v.guestCount, 0);
+  const activeCount = visitors.filter((v) => v.status === 'CHECK-IN').length;
+  const doneCount = visitors.filter((v) => v.status === 'CHECK-OUT').length;
+  const summaryRows = [
+    { Keterangan: 'Tanggal Ekspor', Nilai: formatIndonesianDateLong(new Date()) },
+    { Keterangan: 'Total Kunjungan', Nilai: visitors.length },
+    { Keterangan: 'Total Orang (Tamu)', Nilai: totalGuests },
+    { Keterangan: 'Status CHECK-IN', Nilai: activeCount },
+    { Keterangan: 'Status CHECK-OUT', Nilai: doneCount },
+  ];
+  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+  summarySheet['!cols'] = [{ wch: 24 }, { wch: 30 }];
+
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, sheetTitle.slice(0, 31));
+  XLSX.utils.book_append_sheet(workbook, summarySheet, 'Ringkasan');
   XLSX.writeFile(workbook, `${filenamePrefix}.xlsx`);
 }
 
@@ -224,4 +245,141 @@ export function exportVisitorsToPDF(
   doc.line(pageWidth - 90, sigY + 27.5, pageWidth - 40, sigY + 27.5);
 
   doc.save(`${filenamePrefix}.pdf`);
+}
+
+export function exportSingleVisitorToPDF(
+  visitor: VisitorRecord,
+  media: { photoData: string; signatureData: string } | null,
+  config: SchoolConfig,
+): void {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  // Official Letterhead
+  doc.setFillColor(6, 53, 96);
+  doc.rect(16, 12, pageWidth - 32, 1.5, 'F');
+
+  doc.setTextColor(6, 53, 96);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.text("LAMPUNG QUR'ANIC BOARDING SCHOOL", pageWidth / 2, 22, { align: 'center' });
+
+  doc.setTextColor(11, 123, 132);
+  doc.setFontSize(11);
+  doc.text('SMK IT LQBS', pageWidth / 2, 28, { align: 'center' });
+
+  doc.setTextColor(201, 147, 28);
+  doc.setFontSize(9.5);
+  doc.text('BUKTI PENCATATAN KUNJUNGAN TAMU', pageWidth / 2, 33.5, { align: 'center' });
+
+  doc.setDrawColor(6, 53, 96);
+  doc.setLineWidth(0.7);
+  doc.line(16, 37, pageWidth - 16, 37);
+  doc.setDrawColor(201, 147, 28);
+  doc.setLineWidth(0.35);
+  doc.line(16, 38.2, pageWidth - 16, 38.2);
+
+  // Registration banner
+  doc.setFillColor(238, 247, 248);
+  doc.rect(16, 44, pageWidth - 32, 16, 'F');
+  doc.setTextColor(7, 89, 96);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text('Nomor Registrasi Kunjungan', pageWidth / 2, 50, { align: 'center' });
+  doc.setTextColor(6, 53, 96);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text(visitor.regNumber, pageWidth / 2, 56.5, { align: 'center' });
+
+  autoTable(doc, {
+    startY: 66,
+    theme: 'grid',
+    styles: {
+      fontSize: 9.5,
+      cellPadding: 3,
+      textColor: [15, 23, 42],
+      lineColor: [226, 232, 240],
+    },
+    columnStyles: {
+      0: { cellWidth: 55, fontStyle: 'bold', fillColor: [248, 250, 252], textColor: [6, 53, 96] },
+      1: { cellWidth: 'auto' },
+    },
+    body: [
+      ['Nama Lengkap', visitor.fullName],
+      ['Status Kunjungan', visitor.status],
+      ['Nomor HP / WhatsApp', visitor.phone],
+      ['Jenis Kelamin', visitor.gender],
+      ['Instansi / Asal', visitor.institution || '-'],
+      ['Alamat', visitor.address || '-'],
+      ['Kategori Pengunjung', visitor.category],
+      ['Keperluan Kunjungan', visitor.purpose],
+      ['Bertemu Dengan', visitor.meetingWith || '-'],
+      ['Bagian / Unit', visitor.unit || '-'],
+      ['Jumlah Orang', `${visitor.guestCount} orang`],
+      ['Tanggal Kunjungan', formatIndonesianDateFromISO(visitor.visitDate)],
+      ['Jam Masuk', `${visitor.checkInTimeText} WIB`],
+      ['Jam Keluar / Durasi', visitor.checkOutTimeText ? `${visitor.checkOutTimeText} WIB (${formatDuration(visitor.durationMinutes)})` : 'Belum check-out'],
+      ['Keterangan Tambahan', visitor.notes || '-'],
+    ],
+    margin: { left: 16, right: 16 },
+  });
+
+  const finalY = (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY || 195;
+  const mediaY = Math.min(finalY + 8, 222);
+
+  // Media boxes
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(6, 53, 96);
+  doc.text('Foto Pengunjung', 52, mediaY, { align: 'center' });
+  doc.text('Tanda Tangan Digital', pageWidth - 56, mediaY, { align: 'center' });
+
+  doc.setDrawColor(203, 213, 225);
+  doc.rect(24, mediaY + 2, 56, 42);
+  doc.rect(pageWidth - 84, mediaY + 2, 56, 42);
+
+  if (media?.photoData) {
+    try {
+      const fmt = media.photoData.includes('image/png') ? 'PNG' : 'JPEG';
+      doc.addImage(media.photoData, fmt, 25, mediaY + 3, 54, 40);
+    } catch {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text('Foto tidak tersedia', 52, mediaY + 24, { align: 'center' });
+    }
+  } else {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(148, 163, 184);
+    doc.text('Tidak ada foto', 52, mediaY + 24, { align: 'center' });
+  }
+
+  if (media?.signatureData) {
+    try {
+      doc.addImage(media.signatureData, 'PNG', pageWidth - 83, mediaY + 3, 54, 40);
+    } catch {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text('TTD tidak tersedia', pageWidth - 56, mediaY + 24, { align: 'center' });
+    }
+  } else {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(148, 163, 184);
+    doc.text('Tidak ada tanda tangan', pageWidth - 56, mediaY + 24, { align: 'center' });
+  }
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    `Dicetak dari ${config.appName} pada ${formatIndonesianDateLong(new Date())}`,
+    pageWidth / 2,
+    284,
+    { align: 'center' },
+  );
+
+  doc.save(`bukti-kunjungan-${visitor.regNumber}.pdf`);
 }

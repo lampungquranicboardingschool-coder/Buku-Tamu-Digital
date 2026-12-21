@@ -14,15 +14,18 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { LogOut, Users } from 'lucide-react';
+import { Download, FileSpreadsheet, LogOut, Users } from 'lucide-react';
+import { exportVisitorsToExcel, exportVisitorsToPDF } from '../../lib/export-utils.ts';
 import { formatLocalDateISO } from '../../lib/validation.ts';
-import type { VisitorRecord } from '../../types.ts';
+import type { SchoolConfig, VisitorRecord } from '../../types.ts';
 
 interface DashboardOverviewProps {
   visitors: VisitorRecord[];
+  config: SchoolConfig;
   loading: boolean;
   onQuickCheckOut: (visitor: VisitorRecord) => void;
   onOpenVisitorsTab: () => void;
+  onNotify: (msg: string) => void;
 }
 
 const CHART_COLORS = [
@@ -41,9 +44,11 @@ const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'S
 
 export function DashboardOverview({
   visitors,
+  config,
   loading,
   onQuickCheckOut,
   onOpenVisitorsTab,
+  onNotify,
 }: DashboardOverviewProps) {
   const todayISO = formatLocalDateISO(new Date());
   const currentMonth = todayISO.slice(0, 7);
@@ -141,6 +146,30 @@ export function DashboardOverview({
     [visitors],
   );
 
+  const handleExportExcel = () => {
+    try {
+      exportVisitorsToExcel(visitors, `buku-tamu-lqbs-${todayISO}`, 'Data Pengunjung');
+      onNotify('Data kunjungan berhasil diekspor ke Excel (.xlsx).');
+    } catch {
+      onNotify('Gagal mengekspor file Excel.');
+    }
+  };
+
+  const handleExportPDF = () => {
+    try {
+      exportVisitorsToPDF(
+        visitors,
+        config,
+        'REKAPITULASI DATA PENGUNJUNG',
+        `Seluruh data kunjungan (per ${todayISO})`,
+        `buku-tamu-lqbs-${todayISO}`,
+      );
+      onNotify('Data kunjungan berhasil diekspor ke PDF.');
+    } catch {
+      onNotify('Gagal mengekspor file PDF.');
+    }
+  };
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -159,6 +188,36 @@ export function DashboardOverview({
 
   return (
     <div className="space-y-6 animate-soft-in">
+      {/* Quick Export Bar */}
+      <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p className="font-display font-bold text-sm text-[#063560]">
+            Ringkasan & Ekspor Data Kunjungan
+          </p>
+          <p className="text-xs text-slate-500">
+            Unduh seluruh rekaman buku tamu ({visitors.length} kunjungan) dalam format Excel atau PDF resmi.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B7B84] text-white text-xs font-semibold hover:bg-[#075960] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            Export Excel (.xlsx)
+          </button>
+          <button
+            type="button"
+            onClick={handleExportPDF}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#063560] text-white text-xs font-semibold hover:bg-[#0A467C] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-4 h-4 text-[#DCA834]" />
+            Export PDF
+          </button>
+        </div>
+      </div>
+
       {/* Primary KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-200 rounded-2xl p-5">

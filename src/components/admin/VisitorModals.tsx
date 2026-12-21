@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Loader2, LogOut, Printer, Trash2, X } from 'lucide-react';
+import { Download, Loader2, LogOut, Printer, Trash2, X } from 'lucide-react';
+import { exportSingleVisitorToPDF } from '../../lib/export-utils.ts';
 import { fetchVisitorMedia, updateVisitorByAdmin } from '../../lib/firestore-service.ts';
 import { formatDuration, formatIndonesianDateFromISO } from '../../lib/validation.ts';
 import type { Gender, SchoolConfig, VisitorMediaRecord, VisitorRecord, VisitStatus } from '../../types.ts';
@@ -161,6 +162,15 @@ export function VisitorDetailModal({
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-100 no-print">
+            <button
+              type="button"
+              disabled={loadingMedia}
+              onClick={() => exportSingleVisitorToPDF(visitor, media, config)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-[#063560] text-sm font-semibold hover:bg-slate-50 disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <Download className="w-4 h-4 text-[#C9931C]" />
+              Unduh PDF
+            </button>
             <button
               type="button"
               onClick={() => window.print()}

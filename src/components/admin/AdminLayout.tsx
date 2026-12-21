@@ -246,9 +246,11 @@ export function AdminLayout({
           {activeTab === 'dashboard' && (
             <DashboardOverview
               visitors={visitors}
+              config={config}
               loading={loading}
               onQuickCheckOut={handleCheckOut}
               onOpenVisitorsTab={() => setActiveTab('visitors')}
+              onNotify={showToast}
             />
           )}
 
