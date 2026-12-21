@@ -1,0 +1,289 @@
+{
+  "entities": {
+    "Visitor": {
+      "title": "Visitor",
+      "description": "Record kunjungan tamu digital tanpa data gambar besar agar kueri daftar tetap cepat dan ringan.",
+      "type": "object",
+      "properties": {
+        "regNumber": {
+          "type": "string",
+          "description": "Nomor registrasi unik kunjungan (LQBS-YYYYMMDD-XXXX).",
+          "minLength": 18,
+          "maxLength": 18,
+          "pattern": "^LQBS-[0-9]{8}-[A-Z0-9]{4}$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nama lengkap pengunjung.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Nomor HP / WhatsApp pengunjung.",
+          "minLength": 6,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s()]{6,25}$"
+        },
+        "institution": {
+          "type": "string",
+          "description": "Instansi atau asal lembaga pengunjung.",
+          "maxLength": 140
+        },
+        "address": {
+          "type": "string",
+          "description": "Alamat tempat tinggal atau instansi pengunjung.",
+          "maxLength": 250
+        },
+        "gender": {
+          "type": "string",
+          "description": "Jenis kelamin pengunjung.",
+          "enum": ["Laki-laki", "Perempuan"]
+        },
+        "category": {
+          "type": "string",
+          "description": "Kategori pengunjung.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "purpose": {
+          "type": "string",
+          "description": "Keperluan kunjungan.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "meetingWith": {
+          "type": "string",
+          "description": "Nama pihak yang ditemui.",
+          "maxLength": 120
+        },
+        "unit": {
+          "type": "string",
+          "description": "Bagian atau unit yang dituju.",
+          "maxLength": 100
+        },
+        "guestCount": {
+          "type": "number",
+          "description": "Jumlah orang yang datang (1-500)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Keterangan tambahan kunjungan.",
+          "maxLength": 500
+        },
+        "visitDate": {
+          "type": "string",
+          "description": "Tanggal kunjungan YYYY-MM-DD.",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "visitMonth": {
+          "type": "string",
+          "description": "Bulan kunjungan YYYY-MM.",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "visitYear": {
+          "type": "string",
+          "description": "Tahun kunjungan YYYY.",
+          "pattern": "^[0-9]{4}$"
+        },
+        "checkInTimeText": {
+          "type": "string",
+          "description": "Waktu kedatangan HH:MM.",
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "checkOutTimeText": {
+          "type": "string",
+          "description": "Waktu keluar HH:MM atau kosong.",
+          "maxLength": 10
+        },
+        "checkInAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat check-in."
+        },
+        "checkOutAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat check-out."
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Durasi kunjungan dalam menit."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status kunjungan.",
+          "enum": ["CHECK-IN", "CHECK-OUT"]
+        },
+        "checkedOutBy": {
+          "type": "string",
+          "description": "Nama atau email petugas yang melakukan check-out.",
+          "maxLength": 120
+        },
+        "hasPhoto": {
+          "type": "boolean",
+          "description": "Menandakan apakah pengunjung melampirkan foto kamera."
+        },
+        "hasSignature": {
+          "type": "boolean",
+          "description": "Menandakan apakah pengunjung melampirkan tanda tangan digital."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir."
+        }
+      },
+      "required": [
+        "regNumber",
+        "fullName",
+        "phone",
+        "institution",
+        "address",
+        "gender",
+        "category",
+        "purpose",
+        "meetingWith",
+        "unit",
+        "guestCount",
+        "notes",
+        "visitDate",
+        "visitMonth",
+        "visitYear",
+        "checkInTimeText",
+        "status",
+        "hasPhoto",
+        "hasSignature",
+        "checkInAt",
+        "updatedAt"
+      ]
+    },
+    "VisitorMedia": {
+      "title": "VisitorMedia",
+      "description": "Data foto kamera terkompresi dan tanda tangan digital pengunjung yang dipisahkan dari daftar utama.",
+      "type": "object",
+      "properties": {
+        "regNumber": {
+          "type": "string",
+          "minLength": 18,
+          "maxLength": 18,
+          "pattern": "^LQBS-[0-9]{8}-[A-Z0-9]{4}$"
+        },
+        "photoData": {
+          "type": "string",
+          "description": "Base64 JPEG/PNG foto pengunjung terkompresi.",
+          "maxLength": 260000
+        },
+        "signatureData": {
+          "type": "string",
+          "description": "Base64 PNG tanda tangan digital pengunjung.",
+          "maxLength": 160000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["regNumber", "photoData", "signatureData", "createdAt"]
+    },
+    "PublicConfig": {
+      "title": "PublicConfig",
+      "description": "Pengaturan publik sekolah, pilihan kategori/keperluan, dan identitas kop laporan.",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "shortName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "appName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "greetingText": { "type": "string", "minLength": 10, "maxLength": 800 },
+        "address": { "type": "string", "maxLength": 250 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 120 },
+        "headmasterName": { "type": "string", "maxLength": 120 },
+        "headmasterTitle": { "type": "string", "maxLength": 80 },
+        "defaultReceptionistName": { "type": "string", "maxLength": 120 },
+        "logoData": { "type": "string", "maxLength": 350000 },
+        "heroImageData": { "type": "string", "maxLength": 500000 },
+        "categories": { "type": "array", "description": "Daftar kategori pengunjung (maks 30)." },
+        "purposes": { "type": "array", "description": "Daftar keperluan kunjungan (maks 30)." },
+        "units": { "type": "array", "description": "Daftar bagian/unit sekolah (maks 30)." },
+        "defaultReportPeriod": {
+          "type": "string",
+          "enum": ["daily", "weekly", "monthly", "yearly"]
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "schoolName",
+        "shortName",
+        "appName",
+        "tagline",
+        "greetingText",
+        "address",
+        "phone",
+        "email",
+        "headmasterName",
+        "headmasterTitle",
+        "defaultReceptionistName",
+        "logoData",
+        "heroImageData",
+        "categories",
+        "purposes",
+        "units",
+        "defaultReportPeriod",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Profil aktif administrator atau petugas resepsionis sekolah.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "petugas"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Undangan pre-otorisasi akun petugas atau administrator berdasarkan email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "petugas"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "active", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/visitors/{visitorId}": {
+      "schema": { "$ref": "#/entities/Visitor" },
+      "description": "Data utama buku tamu digital. Pengunjung umum hanya dapat membuat (create) dengan validasi ketat; hanya petugas/admin terverifikasi yang dapat membaca dan mengelola."
+    },
+    "/visitor_media/{visitorId}": {
+      "schema": { "$ref": "#/entities/VisitorMedia" },
+      "description": "Foto kamera dan tanda tangan digital pengunjung yang terhubung atomik dengan dokumen visitors."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PublicConfig" },
+      "description": "Konfigurasi publik branding sekolah dan opsi formulir. Hanya admin yang dapat mengubah."
+    },
+    "/staff/{uid}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Akun petugas dan administrator yang terverifikasi."
+    },
+    "/staff_invites/{inviteKey}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Daftar pre-otorisasi email petugas/admin yang hanya dapat dikelola administrator."
+    }
+  }
+}

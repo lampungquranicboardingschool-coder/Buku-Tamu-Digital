@@ -1,0 +1,6 @@
+{
+  "name": "LQBS Digital Guestbook",
+  "description": "Sistem buku tamu digital SMK IT Lampung Qur'anic Bilingual School dengan foto kamera, tanda tangan digital, check-in/check-out, QR Code, dashboard statistik, serta laporan Excel dan PDF.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

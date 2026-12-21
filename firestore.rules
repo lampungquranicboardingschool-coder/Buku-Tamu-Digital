@@ -1,0 +1,299 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+
+    function emailKey(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email.lower() == 'lampungquranicboardingschool@gmail.com';
+    }
+
+    function hasActiveStaffRecord() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        hasActiveStaffRecord()
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isStaff() {
+      return isBootstrappedAdmin() || hasActiveStaffRecord();
+    }
+
+    function isValidDataImage(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val.size() == 0
+        || val.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+      );
+    }
+
+    function isValidStringList(arr, maxItems) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 120));
+    }
+
+    function isValidVisitorCore(data) {
+      return data.regNumber is string && data.regNumber.size() == 18 && data.regNumber.matches('^LQBS-[0-9]{8}-[A-Z0-9]{4}$')
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25 && data.phone.matches('^[0-9+\\-\\s()]{6,25}$')
+        && data.institution is string && data.institution.size() <= 140
+        && data.address is string && data.address.size() <= 250
+        && data.gender is string && (data.gender == 'Laki-laki' || data.gender == 'Perempuan')
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.purpose is string && data.purpose.size() >= 2 && data.purpose.size() <= 120
+        && data.meetingWith is string && data.meetingWith.size() <= 120
+        && data.unit is string && data.unit.size() <= 100
+        && data.guestCount is int && data.guestCount >= 1 && data.guestCount <= 500
+        && data.notes is string && data.notes.size() <= 500
+        && data.visitDate is string && data.visitDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.visitMonth is string && data.visitMonth.matches('^[0-9]{4}-[0-9]{2}$')
+        && data.visitYear is string && data.visitYear.matches('^[0-9]{4}$')
+        && data.checkInTimeText is string && data.checkInTimeText.matches('^[0-9]{2}:[0-9]{2}$')
+        && (data.checkOutTimeText == null || (data.checkOutTimeText is string && data.checkOutTimeText.size() <= 10))
+        && (data.durationMinutes == null || (data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 525600))
+        && (data.checkedOutBy == null || (data.checkedOutBy is string && data.checkedOutBy.size() <= 120))
+        && data.status is string && (data.status == 'CHECK-IN' || data.status == 'CHECK-OUT')
+        && data.hasPhoto is bool
+        && data.hasSignature is bool
+        && data.checkInAt is timestamp
+        && (data.checkOutAt == null || data.checkOutAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVisitorCreate(data) {
+      return data.keys().hasAll([
+          'regNumber', 'fullName', 'phone', 'institution', 'address', 'gender',
+          'category', 'purpose', 'meetingWith', 'unit', 'guestCount', 'notes',
+          'visitDate', 'visitMonth', 'visitYear', 'checkInTimeText',
+          'checkOutTimeText', 'checkInAt', 'checkOutAt', 'durationMinutes',
+          'status', 'checkedOutBy', 'hasPhoto', 'hasSignature', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'regNumber', 'fullName', 'phone', 'institution', 'address', 'gender',
+          'category', 'purpose', 'meetingWith', 'unit', 'guestCount', 'notes',
+          'visitDate', 'visitMonth', 'visitYear', 'checkInTimeText',
+          'checkOutTimeText', 'checkInAt', 'checkOutAt', 'durationMinutes',
+          'status', 'checkedOutBy', 'hasPhoto', 'hasSignature', 'updatedAt'
+        ])
+        && isValidVisitorCore(data)
+        && data.status == 'CHECK-IN'
+        && data.checkOutTimeText == null
+        && data.checkOutAt == null
+        && data.durationMinutes == null
+        && data.checkedOutBy == null
+        && data.checkInAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidVisitorMedia(data) {
+      return data.keys().hasAll(['regNumber', 'photoData', 'signatureData', 'createdAt'])
+        && data.keys().hasOnly(['regNumber', 'photoData', 'signatureData', 'createdAt'])
+        && data.regNumber is string && data.regNumber.size() == 18 && data.regNumber.matches('^LQBS-[0-9]{8}-[A-Z0-9]{4}$')
+        && isValidDataImage(data.photoData, 260000)
+        && isValidDataImage(data.signatureData, 160000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicConfig(data) {
+      return data.keys().hasAll([
+          'schoolName', 'shortName', 'appName', 'tagline', 'greetingText',
+          'address', 'phone', 'email', 'headmasterName', 'headmasterTitle',
+          'defaultReceptionistName', 'logoData', 'heroImageData',
+          'categories', 'purposes', 'units', 'defaultReportPeriod', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schoolName', 'shortName', 'appName', 'tagline', 'greetingText',
+          'address', 'phone', 'email', 'headmasterName', 'headmasterTitle',
+          'defaultReceptionistName', 'logoData', 'heroImageData',
+          'categories', 'purposes', 'units', 'defaultReportPeriod', 'updatedAt'
+        ])
+        && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 140
+        && data.shortName is string && data.shortName.size() >= 2 && data.shortName.size() <= 100
+        && data.appName is string && data.appName.size() >= 2 && data.appName.size() <= 80
+        && data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 180
+        && data.greetingText is string && data.greetingText.size() >= 10 && data.greetingText.size() <= 800
+        && data.address is string && data.address.size() <= 250
+        && data.phone is string && data.phone.size() <= 40
+        && data.email is string && data.email.size() <= 120
+        && data.headmasterName is string && data.headmasterName.size() <= 120
+        && data.headmasterTitle is string && data.headmasterTitle.size() <= 80
+        && data.defaultReceptionistName is string && data.defaultReceptionistName.size() <= 120
+        && isValidDataImage(data.logoData, 350000)
+        && isValidDataImage(data.heroImageData, 500000)
+        && isValidStringList(data.categories, 30)
+        && isValidStringList(data.purposes, 30)
+        && isValidStringList(data.units, 30)
+        && data.defaultReportPeriod is string
+        && (data.defaultReportPeriod == 'daily' || data.defaultReportPeriod == 'weekly' || data.defaultReportPeriod == 'monthly' || data.defaultReportPeriod == 'yearly')
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidStaffMember(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role is string && (data.role == 'admin' || data.role == 'petugas')
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffInvite(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'active', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'active', 'createdBy', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role is string && (data.role == 'admin' || data.role == 'petugas')
+        && data.active is bool
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Visitors collection (PII protected: public create only, staff/admin read & check-out)
+    match /visitors/{visitorId} {
+      allow get: if isValidId(visitorId) && isStaff();
+      allow list: if isStaff() && existing().status in ['CHECK-IN', 'CHECK-OUT'];
+      allow create: if isValidId(visitorId) && isValidVisitorCreate(incoming());
+      allow update: if isValidId(visitorId)
+        && isValidVisitorCore(incoming())
+        && incoming().regNumber == existing().regNumber
+        && incoming().checkInAt == existing().checkInAt
+        && incoming().updatedAt == request.time
+        && isStaff()
+        && (
+          isAdmin()
+          || (
+            existing().status == 'CHECK-IN'
+            && incoming().status == 'CHECK-OUT'
+            && incoming().checkOutAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'checkOutAt', 'checkOutTimeText', 'durationMinutes', 'checkedOutBy', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(visitorId) && isAdmin();
+    }
+
+    // 2. Visitor Media (photos & signatures, atomic pairing with visitors doc)
+    match /visitor_media/{visitorId} {
+      allow get: if isValidId(visitorId) && isStaff();
+      allow list: if false;
+      allow create: if isValidId(visitorId)
+        && isValidVisitorMedia(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/visitors/$(visitorId))
+        && getAfter(/databases/$(database)/documents/visitors/$(visitorId)).data.regNumber == incoming().regNumber;
+      allow update: if isValidId(visitorId)
+        && isValidVisitorMedia(incoming())
+        && isAdmin()
+        && incoming().regNumber == existing().regNumber
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(visitorId) && isAdmin();
+    }
+
+    // 3. School Settings (public non-PII branding & dropdowns; admin write only)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'public_config';
+      allow list: if false;
+      allow create, update: if isValidId(settingId)
+        && settingId == 'public_config'
+        && isValidPublicConfig(incoming())
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // 4. Staff profiles (strict no self-assigned roles)
+    match /staff/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin() && existing().role in ['admin', 'petugas'];
+      allow create: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidStaffMember(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedAdmin() && uid == request.auth.uid && incoming().role == 'admin' && incoming().active == true)
+          || isAdmin()
+          || (
+            uid == request.auth.uid
+            && incoming().email.lower() == request.auth.token.email.lower()
+            && incoming().active == true
+            && exists(/databases/$(database)/documents/staff_invites/$(emailKey(request.auth.token.email)))
+            && get(/databases/$(database)/documents/staff_invites/$(emailKey(request.auth.token.email))).data.active == true
+            && get(/databases/$(database)/documents/staff_invites/$(emailKey(request.auth.token.email))).data.role == incoming().role
+          )
+        );
+      allow update: if isValidId(uid)
+        && isValidStaffMember(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isVerifiedUser()
+            && request.auth.uid == uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    // 5. Staff invitations (admin manages, invited user can read their own invite)
+    match /staff_invites/{inviteKey} {
+      allow get: if isValidId(inviteKey) && isVerifiedUser() && (
+        isAdmin() || inviteKey == emailKey(request.auth.token.email)
+      );
+      allow list: if isAdmin() && existing().role in ['admin', 'petugas'];
+      allow create: if isValidId(inviteKey)
+        && isValidStaffInvite(incoming())
+        && isAdmin()
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && inviteKey == emailKey(incoming().email);
+      allow update: if isValidId(inviteKey)
+        && isValidStaffInvite(incoming())
+        && isAdmin()
+        && incoming().email == existing().email
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active']);
+      allow delete: if isValidId(inviteKey) && isAdmin();
+    }
+  }
+}
